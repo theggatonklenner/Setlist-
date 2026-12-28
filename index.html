@@ -64,16 +64,25 @@ span.av.av{display:inline-grid;gap:0;place-items:center;width:24px;height:24px;b
 .stage{background:var(--set);border-radius:10px;padding:12px;margin-bottom:6px}.stage b{font-size:18px;font-weight:900}.stage p{margin:2px 0 0;color:var(--soft)}
 .ppl{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}.ppl span{display:flex;align-items:center;gap:6px}
 .fr{display:flex;align-items:center;gap:10px;background:var(--set);border-radius:10px;padding-left:12px;margin-bottom:6px}.fr button{background:none;min-height:56px}.fr .nm{flex:1;text-align:left;font-weight:700}.fr .rm{width:52px;font-size:24px}
+#crew p{margin:0 0 10px}.crewbox{background:var(--set);border-radius:10px;padding:12px;margin-bottom:8px}.crewbox h3{margin:0;font-size:20px;font-weight:900;overflow-wrap:anywhere}.crewbox .act button{background:var(--deep)}.crewbox .act .go{background:var(--hot)}
+.mem{display:flex;align-items:center;gap:10px;min-height:44px}.mem button{background:none;flex:1;text-align:left;min-height:44px;font-weight:700}.mem small{font-size:14px;font-weight:500;color:var(--soft)}
+dialog input{width:100%;font:inherit;color:var(--ink);background:var(--deep);border:1px solid #96404d;border-radius:10px;min-height:48px;padding:0 12px}dialog label{display:block;font-weight:700;margin-bottom:6px}
+.qr{background:#fff;border-radius:12px;padding:12px;width:220px;margin:auto}.qr svg{display:block;width:100%;height:auto}.code{font-size:30px;font-weight:900;text-align:center;letter-spacing:.06em}.err{color:#ffc4b5;font-weight:700}
 .row{display:flex;gap:8px;margin-top:8px}.row input{flex:1}
 dialog{color:var(--ink);background:var(--bg);border:0;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:88dvh;margin:auto auto 0;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}dialog::backdrop{background:#120104cc}
 dialog h2{font-size:26px;font-weight:900;margin:0 0 12px;overflow-wrap:anywhere}dialog .act{position:sticky;bottom:0;background:var(--bg);padding-top:10px}
 </style>
 <main id="crew" hidden><div class="w" style="padding-top:8px">
-<section><h2>Share your plan</h2><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="given-name" placeholder="So friends know whose plan it is">
-<div class="act"><button class="go" data-share>Share my plan</button><button data-pic>Share as picture</button><button id="all">Share whole crew</button></div></section>
+<section><h2>Your name</h2><input id="name" aria-label="Your name" maxlength="20" autocomplete="given-name" placeholder="So friends know whose plan it is"></section>
+<section id="live-crew" hidden><h2>Live crews</h2><p>Everyone in a crew sees each other's sets, and changes show up by themselves.</p><div id="crews"></div>
+<div class="act"><button class="go" id="newcrew">Start a crew</button><button id="joincrew">Join with a code</button></div></section>
+<section id="here" hidden><h2>Tell your crew where you are</h2><div class="act" style="margin-top:0"></div></section>
 <section><h2>Who's at which stage</h2><div id="hrs"></div><div id="where"></div></section>
-<section><h2>Your crew</h2><div id="friends"></div>
-<form class="row"><input id="paste" aria-label="Friend's plan link" placeholder="Paste a friend's plan link" autocomplete="off"><button class="btn go">Add</button></form></section>
+<section><h2>Send a one-off copy</h2><p>A link or picture of your plan as it is right now.</p>
+<div class="act"><button data-share>Share my plan</button><button data-pic>Share as picture</button><button id="all">Share everyone's plans</button></div>
+<div id="friends" style="margin-top:12px"></div>
+<form class="row" id="pform"><input id="paste" aria-label="Friend's plan or crew link" placeholder="Paste a friend's link" autocomplete="off"><button class="btn go">Add</button></form></section>
+<section id="account" hidden><h2>Account</h2><div id="acct"></div></section>
 <section id="install"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the Chrome menu and tap Install app.</p><button class="btn go" id="inst" hidden>Install app</button></section>
 </div></main>
 <dialog id="dlg"><h2></h2><ol class="plan l"></ol><div class="act"></div></dialog>
@@ -116,8 +125,10 @@ const unpack=t=>{const m=String(t).match(/#plan=([^\s#]+)/);if(!m)return[];
   return m[1].split('!').slice(0,30).flatMap(x=>{try{const[n,id,b]=x.split('~'),v=parseInt(b,36);
     if(!/^[a-z0-9]{6}$/.test(id)||!(v>=0&&v<2**SETS.length))return[];
     return[{id,name:clean(decodeURIComponent(n))||'Friend',picks:SETS.filter((_,i)=>Math.floor(v/2**i)%2).map(s=>s.id)}]}catch{return[]}})};
-const av=f=>`<span class="av" style="background:${COL[Math.max(0,friends.indexOf(f))%6]}">${esc([...f.name][0].toUpperCase())}</span>`;
-const going=id=>friends.filter(f=>f.picks.includes(id));
+let live=[];const everyone=()=>[...live,...friends.filter(f=>!live.some(l=>l.pid===f.id))];
+const mask=ids=>SETS.reduce((n,s,i)=>ids.has(s.id)?n+2**i:n,0),unmask=v=>SETS.filter((_,i)=>Math.floor(v/2**i)%2).map(s=>s.id);
+const av=f=>`<span class="av" style="background:${COL[Math.max(0,everyone().findIndex(e=>e.id===f.id))%6]}">${esc([...f.name][0].toUpperCase())}</span>`;
+const going=id=>everyone().filter(f=>f.picks.includes(id));
 const sorted=ids=>SETS.filter(s=>ids.has(s.id)).sort((a,b)=>a.s-b.s||a.e-b.e);
 const mine=()=>SETS.filter(s=>picks.has(s.id)).sort((a,b)=>a.s-b.s||a.e-b.e);
 const over=(a,b)=>Math.min(a.e,b.e)-Math.max(a.s,b.s);
@@ -145,20 +156,21 @@ function draw(){
 let hour=OPEN+240;
 function drawCrew(){
   $('#hrs').innerHTML=[...Array(18)].map((_,i)=>OPEN+i*30).map(t=>`<button data-t="${t}" aria-pressed="${t===hour}">${fmt(t)}pm</button>`).join('');
-  const all=[{name:me.name||'You',self:1,picks:[...picks]},...friends],chip=p=>`<span>${p.self?'<span class="av" style="background:var(--pick)">'+esc([...p.name][0].toUpperCase())+'</span>':av(p)}${esc(p.name)}</span>`;
+  const all=[{name:me.name||'You',self:1,picks:[...picks]},...everyone()],chip=p=>`<span>${p.self?'<span class="av" style="background:var(--pick)">'+esc([...p.name][0].toUpperCase())+'</span>':av(p)}${esc(p.name)}</span>`;
   const at=(p,s)=>s&&p.picks.includes(s.id),on=STAGES.map((_,g)=>SETS.find(s=>s.g===g&&s.s<=hour&&s.e>hour));
   $('#where').innerHTML=STAGES.map((n,g)=>{const s=on[g],w=all.filter(p=>at(p,s));
     return `<div class="stage"><b>${n}</b><p>${s?`${s.name}, ${range(s)}`:'Nothing on'}</p>${w.length?`<div class="ppl">${w.map(chip).join('')}</div>`:''}</div>`}).join('')
     +(w=>w.length?`<div class="stage" style="background:none"><p>Nothing picked at this time</p><div class="ppl">${w.map(chip).join('')}</div></div>`:'')(all.filter(p=>!on.some(s=>at(p,s))));
-  $('#friends').innerHTML=friends.map((f,i)=>`<div class="fr">${av(f)}<button class="nm" data-view="${i}">${esc(f.name)}, ${f.picks.length} set${f.picks.length===1?'':'s'}</button><button class="rm" data-unf="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('')||'<p style="color:var(--soft)">No friends yet. Send your plan, and ask them to send theirs back.</p>';
-  $('#all').hidden=!friends.length;
+  $('#friends').innerHTML=friends.map((f,i)=>`<div class="fr">${av(f)}<button class="nm" data-view="${i}">${esc(f.name)}, ${f.picks.length} set${f.picks.length===1?'':'s'}</button><button class="rm" data-unf="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('');
+  $('#all').hidden=!everyone().length;
 }
 const planList=ids=>sorted(ids).map(s=>`<li class="s" style="grid-template-columns:92px minmax(0,1fr)"><span>${range(s)}</span><div><b>${s.name}</b><small>${STAGES[s.g]}</small></div></li>`).join('')||'<li class="n">No sets picked yet.</li>';
 const dlg=$('#dlg');let onAct={};
 function sheet(title,body,acts){dlg.querySelector('h2').textContent=title;dlg.querySelector('ol').innerHTML=body;onAct=acts;
   dlg.querySelector('.act').innerHTML=Object.keys(acts).map((k,i)=>`<button${i?'':' class="go"'}>${k}</button>`).join('');if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-dlg.querySelector('.act').onclick=e=>{const f=onAct[e.target.textContent];if(f){dlg.close();f()}};
+dlg.querySelector('.act').onclick=e=>{const f=onAct[e.target.textContent];if(f&&f()!==false)dlg.close()};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();dlg.querySelector('.act button').click()}});
 const add=ps=>{ps.forEach(p=>{const i=friends.findIndex(f=>f.id===p.id);i<0?friends.push(p):friends[i]=p});saveCrew();draw();show('crew');say(ps.length>1?`${ps.length} plans added`:`${ps[0].name} is in your crew`)};
 function receive(text){const got=unpack(text),ps=got.filter(p=>p.id!==me.id);
   if(!got.length)return false;
@@ -166,7 +178,7 @@ function receive(text){const got=unpack(text),ps=got.filter(p=>p.id!==me.id);
   if(ps.length===1)sheet(`${ps[0].name}'s plan`,planList(new Set(ps[0].picks)),{[friends.some(f=>f.id===ps[0].id)?'Update in my crew':'Add to my crew']:()=>add(ps),'Not now':()=>{}});
   else sheet(`${ps.length} plans shared with you`,ps.map(p=>`<li class="n">${esc(p.name)}, ${p.picks.length} sets</li>`).join(''),{'Add all to my crew':()=>add(ps),'Not now':()=>{}});
   return true}
-function fromUrl(){if(!location.hash.startsWith('#plan='))return;const ok=receive(location.href);history.replaceState(null,'',location.pathname);if(!ok)say('That plan link is broken. Ask for a new one.')}
+function fromUrl(){const j=location.hash.match(/^#join=([A-Z0-9]{8})$/);if(j){history.replaceState(null,'',location.pathname);show('crew');app.join?app.join(j[1]):app.pendingJoin=j[1];return}if(!location.hash.startsWith('#plan='))return;const ok=receive(location.href);history.replaceState(null,'',location.pathname);if(!ok)say('That plan link is broken. Ask for a new one.')}
 async function send(data,text){
   if(navigator.share&&(!data.files||navigator.canShare?.(data)))try{return await navigator.share(data)}catch(e){if(e.name==='AbortError')return}
   if(data.files){const a=document.createElement('a');a.href=URL.createObjectURL(data.files[0]);a.download=data.files[0].name;a.click();return say('Picture saved')}
@@ -174,7 +186,7 @@ async function send(data,text){
 function ready(){if(!picks.size){show('times');say('Pick some sets first');return}
   if(!me.name){show('crew');$('#name').focus();say('Add your name, then share');return}return true}
 function share(all){if(!ready())return;
-  const url=location.origin+location.pathname+'#plan='+[pack(me,picks),...(all?friends.map(f=>pack(f,new Set(f.picks))):[])].join('!');
+  const url=location.origin+location.pathname+'#plan='+[pack(me,picks),...(all?everyone().map(f=>f.pid?{...f,id:f.pid}:f).map(f=>pack(f,new Set(f.picks))):[])].join('!');
   send({title:'DG XXL plan',text:all?'Our crew plan for DG XXL Sydney':`${me.name}'s plan for DG XXL Sydney`,url},url)}
 function picture(){if(!ready())return;
   const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='Archivo,system-ui,sans-serif';
@@ -198,7 +210,12 @@ function tick(){
   return live;
 }
 const say=(t,u)=>{$('#toast span').textContent=t;$('#undo').hidden=!u;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,5000)};
-const change=()=>{save();draw();tick()};
+const change=()=>{save();draw();tick();app.onchange?.()};
+// Bridge used by sync.js for live crews and accounts.
+const app=window.app={esc,clean,say,sheet:(...a)=>sheet(...a),planList:v=>planList(new Set(unmask(v))),av:f=>av(f),STAGES,send:(...a)=>send(...a),dlg:()=>dlg,
+  get name(){return me.name},get pid(){return me.id},get mask(){return mask(picks)},
+  setName(n){me.name=clean(n);$('#name').value=me.name;saveCrew();drawCrew()},setMask(v){picks=new Set(unmask(v));save();draw();tick()},
+  setLive(l){live=l.map(m=>({...m,name:clean(m.name)||'Friend',picks:unmask(m.mask)}));draw();return live}};
 function show(v){for(const k of['times','mine','crew']){$('#'+k).hidden=k!==v;k===v?$('#t-'+k).setAttribute('aria-current','page'):$('#t-'+k).removeAttribute('aria-current')}scrollTo(0,0)}
 $('#grid').onclick=e=>{const b=e.target.closest('.set');if(!b)return;const i=b.dataset.id;
   picks.has(i)?picks.delete(i):picks.add(i);change();
@@ -207,12 +224,12 @@ $('#grid').onclick=e=>{const b=e.target.closest('.set');if(!b)return;const i=b.d
 $('#mine ol').onclick=e=>{const i=e.target.dataset.rm;if(i){oldF=null;old=new Set(picks);picks.delete(i);change();say('Removed',1)}};
 $('#clear').onclick=()=>{oldF=null;old=new Set(picks);picks.clear();change();say('All picks cleared',1)};
 let oldF;
-$('#name').value=me.name;$('#name').oninput=e=>{me.name=clean(e.target.value);saveCrew();drawCrew()};
+$('#name').value=me.name;$('#name').oninput=e=>{me.name=clean(e.target.value);saveCrew();drawCrew();app.onchange?.()};
 document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>share());document.querySelectorAll('[data-pic]').forEach(b=>b.onclick=picture);$('#all').onclick=()=>share(1);
 $('#hrs').onclick=e=>{if(e.target.dataset.t){hour=+e.target.dataset.t;const l=$('#hrs').scrollLeft;drawCrew();$('#hrs').scrollLeft=l}};
 $('#friends').onclick=e=>{const{view,unf}=e.target.dataset;if(view)sheet(`${friends[view].name}'s plan`,planList(new Set(friends[view].picks)),{Close:()=>{}});
   if(unf){old=picks;oldF=[...friends];friends.splice(unf,1);saveCrew();draw();say('Friend removed',1)}};
-$('#crew form').onsubmit=e=>{e.preventDefault();receive($('#paste').value)?$('#paste').value='':say('That is not a plan link')};
+$('#pform').onsubmit=e=>{e.preventDefault();const j=$('#paste').value.match(/#join=([A-Z0-9]{8})/);if(j&&app.join){$('#paste').value='';return app.join(j[1])}receive($('#paste').value)?$('#paste').value='':say('That is not a plan link')};
 $('#install').hidden=matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#inst').hidden=false});$('#inst').onclick=()=>ask?.prompt();
 $('#undo').onclick=()=>{picks=old;if(oldF){friends=oldF;oldF=null;saveCrew()}change();$('#toast').hidden=true};
@@ -223,5 +240,5 @@ show('times');draw();addEventListener('hashchange',fromUrl);fromUrl();if(tick())
 document.addEventListener('visibilitychange',()=>document.hidden||tick());
 }
 </script>
-<!--pwa--><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script><!--/pwa-->
+<!--pwa--><script type="module" src="sync.js"></script><script>if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller,t=Date.now();navigator.serviceWorker.register('sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>had&&Date.now()-t<1e4&&!document.querySelector('dialog[open]')&&location.reload())}</script><!--/pwa-->
 </body></html>

@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function isMember(c) { return request.auth != null && exists(/databases/$(db)/documents/crews/$(c)/members/$(me())); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function picks(v) { return v is int && v >= 0 && v < 67108864; }
+
+    // Private to each person.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && me() == uid;
+      allow create, update: if request.auth != null && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'picks', 'crews', 'dev'])
+        && text(request.resource.data.name, 20) && picks(request.resource.data.picks)
+        && request.resource.data.crews is list && request.resource.data.crews.size() <= 10
+        && text(request.resource.data.dev, 20);
+    }
+
+    // Anyone holding the 8-character code can look up that one crew. Crews cannot be listed.
+    match /crews/{c} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && c.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'meet'])
+        && request.resource.data.owner == me()
+        && text(request.resource.data.name, 24) && request.resource.data.name.size() > 0
+        && text(request.resource.data.meet, 80);
+      allow update: if isMember(c)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meet'])
+        && text(request.resource.data.meet, 80);
+      allow delete: if request.auth != null && resource.data.owner == me();
+
+      match /members/{uid} {
+        allow read: if isMember(c);
+        allow create, update: if request.auth != null && me() == uid
+          && existsAfter(/databases/$(db)/documents/crews/$(c))
+          && request.resource.data.keys().hasOnly(['name', 'picks', 'pid', 'at', 'atTime'])
+          && text(request.resource.data.name, 20) && picks(request.resource.data.picks)
+          && text(request.resource.data.pid, 6)
+          && (!('at' in request.resource.data) || (request.resource.data.at is int && request.resource.data.at >= 0 && request.resource.data.at <= 4))
+          && (!('atTime' in request.resource.data) || request.resource.data.atTime is timestamp);
+        allow delete: if request.auth != null && (me() == uid
+          || get(/databases/$(db)/documents/crews/$(c)).data.owner == me());
+      }
+    }
+  }
+}
