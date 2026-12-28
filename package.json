@@ -1,7 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild src/sync.js --bundle --minify --format=esm --external:./firebase-config.js --outfile=sync.js"
+    "build": "esbuild src/sync.js --bundle --minify --format=esm --external:./firebase-config.js --outfile=sync.js",
+    "worker": "esbuild worker/index.js --bundle --format=esm --outfile=worker/dist.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

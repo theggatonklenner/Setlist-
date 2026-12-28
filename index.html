@@ -1,244 +1,60 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>DG XXL set times</title>
-<meta name="claude:search" content="A phone timetable for the DG XXL Sydney festival with three stages side by side. Tap a set to pick it, see clashes, read your picks as a running order, and share the plan with friends to see who is at which stage. Deep red with yellow picks. A festival set planner or lineup clashfinder.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3b0710">
 <meta name="description" content="Pick your sets, see clashes and share your plan with friends.">
 <meta property="og:title" content="DG XXL Sydney set planner"><meta property="og:description" content="Pick your sets, see clashes and share your plan with friends."><meta property="og:image" content="https://theggatonklenner.github.io/Setlist-/icon-512.png">
-<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DG XXL"><!--/pwa-->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap">
-<style>
-:root{color-scheme:dark;--bg:#3b0710;--deep:#270309;--set:#651422;--ink:#fff1ec;--soft:#f3b5ab;--pick:#ffd23f;--on:#2a0408;--hot:#ff5a3c;--h:112px}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.w{max-width:760px;margin:auto;padding-inline:10px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header .w{display:flex;align-items:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 14px 14px}
-header svg{flex:none;width:76px}h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}
-header p{margin:4px 0 0;color:var(--soft);font-size:14px}
-#live{background:var(--hot);color:var(--on);font-weight:700}#live .w{padding-block:10px}
-</style>
-<header><div class="w">
-<svg viewBox="0 0 76 48" aria-hidden="true"><path d="M2 26Q36-10 74 18 52 52 2 26Z" fill="#ff5a3c"/><circle cx="39" cy="23" r="15" fill="#ffd23f"/><path d="M39 7q8 16 0 32-8-16 0-32Z" fill="#270309"/></svg>
-<div><h1>DG XXL Sydney</h1><p>Sat 16 January 2027, Sydney Showground<br><span id="count"></span></p></div></div></header>
-<div id="live" hidden><div class="w"></div></div>
-<style>
-#stages{position:sticky;top:0;z-index:5;background:var(--deep);padding-top:env(safe-area-inset-top)}
-.cols{display:grid;grid-template-columns:36px repeat(3,minmax(0,1fr));gap:4px}
-#stages b{font-size:14px;line-height:1.15;padding:10px 2px;text-align:center}
-#grid{position:relative;height:calc(var(--h)*9);margin-block:12px}
-#grid .hr{position:absolute;left:0;right:0;border-top:1px solid #6d2531;font-size:13px;color:var(--soft);line-height:1;padding-top:4px}
-#grid .cols{position:absolute;inset:0}#grid .cols>div{position:relative}
-.set{position:absolute;inset-inline:0;background:var(--set);border-radius:8px;padding:7px;text-align:left;display:flex;flex-direction:column;line-height:1.12;overflow:hidden}
-.set span,.set i{font-size:13px;font-style:normal;color:var(--soft)}
-.set b{font-size:15px;font-weight:700;margin-block:3px}.set.big b{font-weight:900;font-size:16px}
-.set[aria-pressed=true]{background:var(--pick);color:var(--on)}.set[aria-pressed=true] :is(span,i){color:var(--on)}
-.set.clash{box-shadow:inset 0 0 0 4px var(--hot)}
-span.av.av{display:inline-grid;gap:0;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:700;color:#2a0408!important;flex:none;border:2px solid var(--deep)}
-.set .who{position:absolute;right:4px;bottom:4px;display:flex}.set .who .av+.av{margin-left:-7px}.set:has(.av) i{visibility:hidden}
-#now{position:absolute;left:0;right:0;height:3px;background:#fff;z-index:3;pointer-events:none}
-</style>
-<main id="times"><div id="stages"><div class="cols w"><span></span><b>Dragon's Keep</b><b>The Forge</b><b>Sanctum</b></div></div>
-<div class="w"><div id="grid"></div></div></main>
-<style>
-#mine h2,#crew h2,dialog h2{font-size:26px;font-weight:900;line-height:1.1;margin:8px 4px 12px}
-#mine ol,.plan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.l li.s{background:var(--pick);color:var(--on);border-radius:10px;display:grid;grid-template-columns:92px minmax(0,1fr) 48px;align-items:center;padding-left:12px}
-.l li.s b{font-size:19px;font-weight:900;line-height:1.15;display:block}.l li.s div{padding-block:12px}.l li.s small{font-size:14px}
-.l li.s button{background:none;height:100%;min-height:52px;font-size:24px}
-.l li.n{padding:2px 12px;color:var(--soft);font-size:15px}.l li.x{color:var(--on);background:var(--hot);border-radius:10px;padding:8px 12px;font-weight:700}
-.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.act button,.btn{border:0;background:var(--set);border-radius:10px;min-height:48px;padding:0 18px;font-weight:700}.act .go,.go{background:var(--hot);color:var(--on)}
-</style>
-<main id="mine" hidden><div class="w"><h2></h2><ol class="l"></ol><div class="act"><button class="go" data-share>Share my plan</button><button data-pic>Share as picture</button><button id="copy">Copy as text</button><button id="clear">Clear all</button></div></div></main>
-<style>
-#crew section{margin-bottom:26px}#crew h2{margin-inline:0}
-#crew input{width:100%;font:inherit;color:var(--ink);background:var(--deep);border:1px solid #96404d;border-radius:10px;min-height:48px;padding:0 12px}
-#crew label{display:block;font-weight:700;margin-bottom:6px}
-#hrs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding:3px}#hrs button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--set)}#hrs button[aria-pressed=true]{background:var(--ink);color:var(--on);font-weight:700}
-.stage{background:var(--set);border-radius:10px;padding:12px;margin-bottom:6px}.stage b{font-size:18px;font-weight:900}.stage p{margin:2px 0 0;color:var(--soft)}
-.ppl{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}.ppl span{display:flex;align-items:center;gap:6px}
-.fr{display:flex;align-items:center;gap:10px;background:var(--set);border-radius:10px;padding-left:12px;margin-bottom:6px}.fr button{background:none;min-height:56px}.fr .nm{flex:1;text-align:left;font-weight:700}.fr .rm{width:52px;font-size:24px}
-#crew p{margin:0 0 10px}.crewbox{background:var(--set);border-radius:10px;padding:12px;margin-bottom:8px}.crewbox h3{margin:0;font-size:20px;font-weight:900;overflow-wrap:anywhere}.crewbox .act button{background:var(--deep)}.crewbox .act .go{background:var(--hot)}
-.mem{display:flex;align-items:center;gap:10px;min-height:44px}.mem button{background:none;flex:1;text-align:left;min-height:44px;font-weight:700}.mem small{font-size:14px;font-weight:500;color:var(--soft)}
-dialog input{width:100%;font:inherit;color:var(--ink);background:var(--deep);border:1px solid #96404d;border-radius:10px;min-height:48px;padding:0 12px}dialog label{display:block;font-weight:700;margin-bottom:6px}
-.qr{background:#fff;border-radius:12px;padding:12px;width:220px;margin:auto}.qr svg{display:block;width:100%;height:auto}.code{font-size:30px;font-weight:900;text-align:center;letter-spacing:.06em}.err{color:#ffc4b5;font-weight:700}
-.row{display:flex;gap:8px;margin-top:8px}.row input{flex:1}
-dialog{color:var(--ink);background:var(--bg);border:0;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:88dvh;margin:auto auto 0;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}dialog::backdrop{background:#120104cc}
-dialog h2{font-size:26px;font-weight:900;margin:0 0 12px;overflow-wrap:anywhere}dialog .act{position:sticky;bottom:0;background:var(--bg);padding-top:10px}
-</style>
-<main id="crew" hidden><div class="w" style="padding-top:8px">
-<section><h2>Your name</h2><input id="name" aria-label="Your name" maxlength="20" autocomplete="given-name" placeholder="So friends know whose plan it is"></section>
-<section id="live-crew" hidden><h2>Live crews</h2><p>Everyone in a crew sees each other's sets, and changes show up by themselves.</p><div id="crews"></div>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#240409">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DG XXL">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+
+<main id="plan">
+<header class="hero"><svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+<pattern id="sc" width="44" height="36" patternUnits="userSpaceOnUse"><path d="M0 0h44v36H0z" fill="#5d0f1b"/><path d="M-22 0a22 25 0 0 0 44 0M22 0a22 25 0 0 0 44 0" fill="#86172a" stroke="#3a0710" stroke-width="2.5"/><path d="M0 18a22 25 0 0 0 44 0" fill="#741324" stroke="#3a0710" stroke-width="2.5"/><path d="M0 -18a22 25 0 0 0 44 0" fill="#741324" stroke="#3a0710" stroke-width="2.5"/></pattern>
+<radialGradient id="ir"><stop offset=".1" stop-color="#fff0a3"/><stop offset=".55" stop-color="#ffb52e"/><stop offset="1" stop-color="#e2381c"/></radialGradient>
+<linearGradient id="fd" x2="0" y2="1"><stop offset=".45" stop-color="#240409" stop-opacity="0"/><stop offset="1" stop-color="#240409"/></linearGradient><clipPath id="ey"><path d="M62 104Q188 4 338 74 262 168 158 158 98 150 62 104Z"/></clipPath></defs>
+<path d="M0 0h400v230H0z" fill="url(#sc)"/><path d="M36 106Q184 -30 370 66 280 192 154 178 78 164 36 106Z" fill="#2d060d"/>
+<g clip-path="url(#ey)"><path d="M0 0h400v230H0z" fill="#ff7a35"/><circle cx="205" cy="92" r="66" fill="url(#ir)"/><path class="pupil" d="M205 24q24 68 0 136-24-68 0-136Z" fill="#1a0206"/><ellipse cx="182" cy="66" rx="9" ry="14" fill="#fff" opacity=".85"/><path class="lid" d="M0 -190h400v190q-200 40-400 0Z" fill="#741324"/></g>
+<path d="M20 62Q170 -44 388 30L400 0H0Z" fill="#4a0b16"/><path d="M0 0h400v230H0z" fill="url(#fd)"/></svg>
+<div class="w"><p id="kick">DG XXL Sydney</p><h1 id="big"></h1><p id="sub"></p><div id="bar" hidden><i></i></div></div></header>
+<div class="w"><div id="order"></div>
+<div class="act" id="planacts"><button class="go" data-share>Share my plan</button><button data-pic>Share as picture</button><button id="cal1">Add to calendar</button><button id="clear">Clear all</button></div></div>
+</main>
+
+<main id="times" hidden><div class="top"><div class="w"><h1>Line-up</h1><p>Tap a set to pick it.</p></div></div>
+<div id="stages"><div class="cols w" role="group" aria-label="Stage"></div></div>
+<div class="w"><div id="grid"></div><div id="one" hidden></div></div></main>
+
+<main id="crew" hidden><div class="top"><div class="w"><h1>Crew</h1></div></div><div class="w">
+<section id="here" hidden><h2>Where are you?</h2><div class="act"></div></section>
+<section id="live-crew" hidden><div id="crews"></div><p id="nocrew">Start a crew and everyone sees each other's sets, live. Friends only need a name to join.</p>
 <div class="act"><button class="go" id="newcrew">Start a crew</button><button id="joincrew">Join with a code</button></div></section>
-<section id="here" hidden><h2>Tell your crew where you are</h2><div class="act" style="margin-top:0"></div></section>
+<section id="favs" hidden><h2>Crew favourites</h2><div></div></section>
 <section><h2>Who's at which stage</h2><div id="hrs"></div><div id="where"></div></section>
-<section><h2>Send a one-off copy</h2><p>A link or picture of your plan as it is right now.</p>
-<div class="act"><button data-share>Share my plan</button><button data-pic>Share as picture</button><button id="all">Share everyone's plans</button></div>
-<div id="friends" style="margin-top:12px"></div>
-<form class="row" id="pform"><input id="paste" aria-label="Friend's plan or crew link" placeholder="Paste a friend's link" autocomplete="off"><button class="btn go">Add</button></form></section>
-<section id="account" hidden><h2>Account</h2><div id="acct"></div></section>
-<section id="install"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the Chrome menu and tap Install app.</p><button class="btn go" id="inst" hidden>Install app</button></section>
+<section id="copies"><h2>Plans from links</h2><div id="friends"></div>
+<form class="row" id="pform"><input id="paste" aria-label="Friend's plan or crew link" placeholder="Paste a friend's link" autocomplete="off"><button class="go">Add</button></form></section>
 </div></main>
-<dialog id="dlg"><h2></h2><ol class="plan l"></ol><div class="act"></div></dialog>
-<p class="w" style="color:var(--soft);font-size:13px">Unofficial. Times from the Dangerous Goods Instagram poster of 22 December 2026. Check for late changes on the day.</p>
-<style>
-nav{position:fixed;inset:auto 0 0;z-index:9;background:var(--deep);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-nav button{min-height:52px;border-radius:10px;background:none;font-weight:700}nav button[aria-current=page]{background:var(--ink);color:var(--on)}
-#toast{position:fixed;z-index:10;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--on);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700}
-#toast button{min-height:44px;padding:0 12px;background:var(--on);color:var(--ink);border-radius:8px}
-</style>
-<nav><div><button id="t-times">Set times</button><button id="t-mine">My plan</button><button id="t-crew">Crew</button></div></nav>
-<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
-<script>
-{
-const $=q=>document.querySelector(q);
-const STAGES=["Dragon's Keep",'The Forge','Sanctum'];
-// start, end (24h), name, headline size, note
-const DATA=[[
-[1400,1500,'Adam Bartas'],[1500,1600,'Niotech'],[1600,1700,'Havana Brown'],[1700,1800,'Darude',1],[1800,1900,'Crusy'],[1900,2000,'Claptone',1],[2000,2200,'Boris Brejcha',1,'120 mins'],[2200,2300,'Steve Aoki',1]],[
-[1400,1500,'Efesian'],[1500,1600,'Paraçek'],[1600,1700,'ASLØ'],[1700,1800,'Nik Kastel',1],[1800,1900,'Samuel Moriero'],[1900,2000,'6EJOU'],[2000,2100,'Holy Priest',1],[2100,2200,'Sub Zero Project',1],[2200,2245,'Anderex',1,'Simulation live set']],[
-[1400,1500,'Marákus'],[1500,1550,'Blaize Bass'],[1550,1640,'Kitsune'],[1640,1740,'Kaya'],[1740,1830,'Ben Zen'],[1830,2000,'Ish K b2b Miss Jade',0,'90 mins'],[2000,2100,'Dekel'],[2100,2200,'Neelix',1],[2200,2300,'Shtuby']]];
-const mins=t=>(t/100|0)*60+t%100, fmt=m=>((m/60|0)%12||12)+(m%60?':'+String(m%60).padStart(2,'0'):'');
-const SETS=DATA.flatMap((a,g)=>a.map(([s,e,name,big,note])=>({id:g+'-'+s,g,s:mins(s),e:mins(e),name,big,note})));
-const range=x=>fmt(x.s)+'–'+fmt(x.e), OPEN=840, KEY='dgxxl-picks';
-const MIDNIGHT=Date.UTC(2027,0,15,13); // 16 Jan 00:00 in Sydney (UTC+11)
-let picks=new Set, old=null, timer;
-try{picks=new Set(JSON.parse(localStorage.getItem(KEY)||'[]').filter(i=>SETS.some(s=>s.id===i)))}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...picks]))}catch{}};
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const clean=n=>String(n).replace(/[~!\p{C}]/gu,'').trim().slice(0,20);
-const COL=['#ff9d5c','#8fe0c8','#ff9ecb','#a9c8ff','#d9f08a','#d6b3ff'];
-let me={id:Math.random().toString(36).slice(2,8).padEnd(6,'0'),name:''},friends=[];
-try{const s=JSON.parse(localStorage.getItem('dgxxl-crew')||'null');if(s){me=s.me;friends=s.friends}}catch{}
-const saveCrew=()=>{try{localStorage.setItem('dgxxl-crew',JSON.stringify({me,friends}))}catch{}};
-saveCrew();
-// A plan link carries name, id and one bit per set, in SETS order. Never reorder DATA or old links break.
-const pack=(p,ids)=>[encodeURIComponent(p.name||'Friend'),p.id,SETS.reduce((n,s,i)=>ids.has(s.id)?n+2**i:n,0).toString(36)].join('~');
-const unpack=t=>{const m=String(t).match(/#plan=([^\s#]+)/);if(!m)return[];
-  return m[1].split('!').slice(0,30).flatMap(x=>{try{const[n,id,b]=x.split('~'),v=parseInt(b,36);
-    if(!/^[a-z0-9]{6}$/.test(id)||!(v>=0&&v<2**SETS.length))return[];
-    return[{id,name:clean(decodeURIComponent(n))||'Friend',picks:SETS.filter((_,i)=>Math.floor(v/2**i)%2).map(s=>s.id)}]}catch{return[]}})};
-let live=[];const everyone=()=>[...live,...friends.filter(f=>!live.some(l=>l.pid===f.id))];
-const mask=ids=>SETS.reduce((n,s,i)=>ids.has(s.id)?n+2**i:n,0),unmask=v=>SETS.filter((_,i)=>Math.floor(v/2**i)%2).map(s=>s.id);
-const av=f=>`<span class="av" style="background:${COL[Math.max(0,everyone().findIndex(e=>e.id===f.id))%6]}">${esc([...f.name][0].toUpperCase())}</span>`;
-const going=id=>everyone().filter(f=>f.picks.includes(id));
-const sorted=ids=>SETS.filter(s=>ids.has(s.id)).sort((a,b)=>a.s-b.s||a.e-b.e);
-const mine=()=>SETS.filter(s=>picks.has(s.id)).sort((a,b)=>a.s-b.s||a.e-b.e);
-const over=(a,b)=>Math.min(a.e,b.e)-Math.max(a.s,b.s);
-const y=m=>`calc(var(--h)*${(m-OPEN)/60})`;
 
-$('#grid').innerHTML=[...Array(9)].map((_,i)=>`<div class="hr" style="top:${y(OPEN+i*60)}">${i+2}pm</div>`).join('')
-+'<div class="cols"><span></span>'+STAGES.map((n,g)=>'<div>'+SETS.filter(s=>s.g===g).map(s=>`<button class="set${s.big?' big':''}" data-id="${s.id}" style="top:${y(s.s)};height:calc(var(--h)*${(s.e-s.s)/60} - 4px)"><span>${range(s)}</span><b>${s.name}</b>${s.note?`<i>${s.note}</i>`:''}</button>`).join('')+'</div>').join('')+'</div><div id="now" hidden></div>';
+<main id="you" hidden><div class="top"><div class="w"><h1>You</h1></div></div><div class="w">
+<section><h2>Name</h2><input id="name" aria-label="Your name" maxlength="20" autocomplete="given-name" placeholder="So friends know whose plan it is"></section>
+<section id="alerts"><h2>Reminders</h2><p>How long before each set?</p><div class="chips" id="lead"></div>
+<div id="pushbox" hidden><label class="sw"><span><b>Set alerts</b><small>A notification before each set you picked</small></span><input type="checkbox" id="p-on"></label>
+<label class="sw"><span><b>Crew alerts</b><small>When friends join, check in or move the meeting spot</small></span><input type="checkbox" id="p-crew"></label><p id="pmsg" role="status"></p><div class="act"><button id="ptest" hidden>Send a test alert</button></div></div>
+<div class="card"><b>Calendar reminders</b><p>Puts your sets in your phone's calendar with an alert. These go off with no reception.</p><div class="act"><button id="cal2">Add to calendar</button></div></div></section>
+<section><h2>Before you go</h2><div id="pack"></div></section>
+<section id="account" hidden><h2>Account</h2><div id="acct"></div></section>
+<section id="install"><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open the Chrome menu and tap Install app.</p><button class="go" id="inst" hidden>Install app</button></section>
+<p class="fine">Unofficial. Times from the Dangerous Goods Instagram poster of 22 December 2026. Check for late changes on the day.</p>
+</div></main>
 
-function draw(){
-  const m=mine(), clash=s=>m.some(o=>o!==s&&over(o,s)>0);
-  document.querySelectorAll('.set').forEach(b=>{const s=SETS.find(x=>x.id===b.dataset.id),on=picks.has(s.id),c=on&&clash(s);
-    const w=going(s.id);b.querySelector('.who')?.remove();if(w.length)b.insertAdjacentHTML('beforeend',`<span class="who">${w.slice(0,w.length>3?2:3).map(av).join('')}${w.length>3?`<span class="av" style="background:#fff1ec">+${w.length-2}</span>`:''}</span>`);
-    b.setAttribute('aria-pressed',on);b.classList.toggle('clash',c);b.setAttribute('aria-label',`${s.name}, ${STAGES[s.g]}, ${range(s)}pm${c?', clashes with another pick':''}${w.length?', also picked by '+w.map(f=>f.name).join(', '):''}`)});
-  $('#t-mine').textContent='My plan'+(m.length?` (${m.length})`:'');
-  $('#mine h2').textContent=m.length?`${m.length} set${m.length>1?'s':''} picked`:'No sets picked yet';
-  $('.act').hidden=!m.length;
-  let html=m.length?'':'<li class="n">Go to Set times and tap the ones you want to see.</li>',end=0;
-  m.forEach((s,i)=>{
-    if(i&&s.s>end)html+=`<li class="n">${s.s-end} min free</li>`;
-    m.slice(0,i).filter(p=>over(p,s)>0).forEach(p=>html+=`<li class="x">Clash: ${over(p,s)} min overlap with ${p.name}</li>`);
-    html+=`<li class="s"><span>${range(s)}</span><div><b>${s.name}</b><small>${STAGES[s.g]}${going(s.id).length?', with '+esc(going(s.id).map(f=>f.name).join(', ')):''}</small></div><button data-rm="${s.id}" aria-label="Remove ${s.name}">×</button></li>`;
-    end=Math.max(end,s.e)});
-  $('#mine ol').innerHTML=html;drawCrew();
-}
-let hour=OPEN+240;
-function drawCrew(){
-  $('#hrs').innerHTML=[...Array(18)].map((_,i)=>OPEN+i*30).map(t=>`<button data-t="${t}" aria-pressed="${t===hour}">${fmt(t)}pm</button>`).join('');
-  const all=[{name:me.name||'You',self:1,picks:[...picks]},...everyone()],chip=p=>`<span>${p.self?'<span class="av" style="background:var(--pick)">'+esc([...p.name][0].toUpperCase())+'</span>':av(p)}${esc(p.name)}</span>`;
-  const at=(p,s)=>s&&p.picks.includes(s.id),on=STAGES.map((_,g)=>SETS.find(s=>s.g===g&&s.s<=hour&&s.e>hour));
-  $('#where').innerHTML=STAGES.map((n,g)=>{const s=on[g],w=all.filter(p=>at(p,s));
-    return `<div class="stage"><b>${n}</b><p>${s?`${s.name}, ${range(s)}`:'Nothing on'}</p>${w.length?`<div class="ppl">${w.map(chip).join('')}</div>`:''}</div>`}).join('')
-    +(w=>w.length?`<div class="stage" style="background:none"><p>Nothing picked at this time</p><div class="ppl">${w.map(chip).join('')}</div></div>`:'')(all.filter(p=>!on.some(s=>at(p,s))));
-  $('#friends').innerHTML=friends.map((f,i)=>`<div class="fr">${av(f)}<button class="nm" data-view="${i}">${esc(f.name)}, ${f.picks.length} set${f.picks.length===1?'':'s'}</button><button class="rm" data-unf="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('');
-  $('#all').hidden=!everyone().length;
-}
-const planList=ids=>sorted(ids).map(s=>`<li class="s" style="grid-template-columns:92px minmax(0,1fr)"><span>${range(s)}</span><div><b>${s.name}</b><small>${STAGES[s.g]}</small></div></li>`).join('')||'<li class="n">No sets picked yet.</li>';
-const dlg=$('#dlg');let onAct={};
-function sheet(title,body,acts){dlg.querySelector('h2').textContent=title;dlg.querySelector('ol').innerHTML=body;onAct=acts;
-  dlg.querySelector('.act').innerHTML=Object.keys(acts).map((k,i)=>`<button${i?'':' class="go"'}>${k}</button>`).join('');if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-dlg.querySelector('.act').onclick=e=>{const f=onAct[e.target.textContent];if(f&&f()!==false)dlg.close()};
-dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
-dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();dlg.querySelector('.act button').click()}});
-const add=ps=>{ps.forEach(p=>{const i=friends.findIndex(f=>f.id===p.id);i<0?friends.push(p):friends[i]=p});saveCrew();draw();show('crew');say(ps.length>1?`${ps.length} plans added`:`${ps[0].name} is in your crew`)};
-function receive(text){const got=unpack(text),ps=got.filter(p=>p.id!==me.id);
-  if(!got.length)return false;
-  if(!ps.length){say('That is your own plan');return true}
-  if(ps.length===1)sheet(`${ps[0].name}'s plan`,planList(new Set(ps[0].picks)),{[friends.some(f=>f.id===ps[0].id)?'Update in my crew':'Add to my crew']:()=>add(ps),'Not now':()=>{}});
-  else sheet(`${ps.length} plans shared with you`,ps.map(p=>`<li class="n">${esc(p.name)}, ${p.picks.length} sets</li>`).join(''),{'Add all to my crew':()=>add(ps),'Not now':()=>{}});
-  return true}
-function fromUrl(){const j=location.hash.match(/^#join=([A-Z0-9]{8})$/);if(j){history.replaceState(null,'',location.pathname);show('crew');app.join?app.join(j[1]):app.pendingJoin=j[1];return}if(!location.hash.startsWith('#plan='))return;const ok=receive(location.href);history.replaceState(null,'',location.pathname);if(!ok)say('That plan link is broken. Ask for a new one.')}
-async function send(data,text){
-  if(navigator.share&&(!data.files||navigator.canShare?.(data)))try{return await navigator.share(data)}catch(e){if(e.name==='AbortError')return}
-  if(data.files){const a=document.createElement('a');a.href=URL.createObjectURL(data.files[0]);a.download=data.files[0].name;a.click();return say('Picture saved')}
-  try{await navigator.clipboard.writeText(text);say('Link copied')}catch{say('Sharing was blocked on this phone')}}
-function ready(){if(!picks.size){show('times');say('Pick some sets first');return}
-  if(!me.name){show('crew');$('#name').focus();say('Add your name, then share');return}return true}
-function share(all){if(!ready())return;
-  const url=location.origin+location.pathname+'#plan='+[pack(me,picks),...(all?everyone().map(f=>f.pid?{...f,id:f.pid}:f).map(f=>pack(f,new Set(f.picks))):[])].join('!');
-  send({title:'DG XXL plan',text:all?'Our crew plan for DG XXL Sydney':`${me.name}'s plan for DG XXL Sydney`,url},url)}
-function picture(){if(!ready())return;
-  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='Archivo,system-ui,sans-serif';
-  const T=(t,l,y,z,w,col,max)=>{do x.font=`${w} ${z}px ${F}`;while(x.measureText(t).width>max&&(z-=1)>12);x.fillStyle=col;x.fillText(t,l,y)};
-  x.fillStyle='#3b0710';x.fillRect(0,0,W,H);
-  T(`${me.name}'s plan`,50,120,84,900,'#fff1ec',980);T('DG XXL Sydney, Sat 16 January 2027',50,180,36,500,'#f3b5ab',980);
-  const top=300,hh=172,cw=310,L=g=>120+g*(cw+8);
-  STAGES.forEach((n,g)=>T(n,L(g)+4,top-24,34,700,'#fff1ec',cw-8));
-  for(let i=0;i<9;i++)T(i+2+'pm',30,top+i*hh+32,28,500,'#f3b5ab',84);
-  SETS.forEach(s=>{const on=picks.has(s.id),yy=top+(s.s-OPEN)/60*hh,h=(s.e-s.s)/60*hh-8;
-    x.fillStyle=on?'#ffd23f':'#651422';x.beginPath();x.roundRect?x.roundRect(L(s.g),yy,cw,h,14):x.rect(L(s.g),yy,cw,h);x.fill();
-    T(range(s),L(s.g)+16,yy+38,26,500,on?'#2a0408':'#f3b5ab',cw-32);T(s.name,L(s.g)+16,yy+82,36,on?900:700,on?'#2a0408':'#fff1ec',cw-32)});
-  c.toBlob(b=>send({files:[new File([b],'dgxxl-plan.png',{type:'image/png'})]}),'image/png')}
-function tick(){
-  const m=(Date.now()-MIDNIGHT)/6e4,live=m>=OPEN&&m<1380,d=Math.ceil(-m/1440);
-  $('#count').textContent=d>1?`${d} days to go`:d===1?'Tomorrow':m<OPEN?'Today, first sets at 2pm':live?'On now':'Finished';
-  $('#now').hidden=$('#live').hidden=!live;
-  if(live){$('#now').style.top=y(m);
-    const my=mine(),on=my.filter(s=>s.s<=m&&s.e>m),nx=my.find(s=>s.s>m);
-    $('#live .w').textContent=[on.length&&'Now: '+on.map(s=>`${s.name}, ${STAGES[s.g]}`).join(' / '),nx&&`Next: ${nx.name}, ${fmt(nx.s)}pm, ${STAGES[nx.g]}`].filter(Boolean).join('. ')||'None of your picks are left. Tap a set to add one.'}
-  return live;
-}
-const say=(t,u)=>{$('#toast span').textContent=t;$('#undo').hidden=!u;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,5000)};
-const change=()=>{save();draw();tick();app.onchange?.()};
-// Bridge used by sync.js for live crews and accounts.
-const app=window.app={esc,clean,say,sheet:(...a)=>sheet(...a),planList:v=>planList(new Set(unmask(v))),av:f=>av(f),STAGES,send:(...a)=>send(...a),dlg:()=>dlg,
-  get name(){return me.name},get pid(){return me.id},get mask(){return mask(picks)},
-  setName(n){me.name=clean(n);$('#name').value=me.name;saveCrew();drawCrew()},setMask(v){picks=new Set(unmask(v));save();draw();tick()},
-  setLive(l){live=l.map(m=>({...m,name:clean(m.name)||'Friend',picks:unmask(m.mask)}));draw();return live}};
-function show(v){for(const k of['times','mine','crew']){$('#'+k).hidden=k!==v;k===v?$('#t-'+k).setAttribute('aria-current','page'):$('#t-'+k).removeAttribute('aria-current')}scrollTo(0,0)}
-$('#grid').onclick=e=>{const b=e.target.closest('.set');if(!b)return;const i=b.dataset.id;
-  picks.has(i)?picks.delete(i):picks.add(i);change();
-  const s=SETS.find(x=>x.id===i),c=picks.has(i)&&mine().filter(o=>o!==s&&over(o,s)>0);
-  if(c&&c.length)say('Clashes with '+c.map(x=>x.name).join(', '))};
-$('#mine ol').onclick=e=>{const i=e.target.dataset.rm;if(i){oldF=null;old=new Set(picks);picks.delete(i);change();say('Removed',1)}};
-$('#clear').onclick=()=>{oldF=null;old=new Set(picks);picks.clear();change();say('All picks cleared',1)};
-let oldF;
-$('#name').value=me.name;$('#name').oninput=e=>{me.name=clean(e.target.value);saveCrew();drawCrew();app.onchange?.()};
-document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>share());document.querySelectorAll('[data-pic]').forEach(b=>b.onclick=picture);$('#all').onclick=()=>share(1);
-$('#hrs').onclick=e=>{if(e.target.dataset.t){hour=+e.target.dataset.t;const l=$('#hrs').scrollLeft;drawCrew();$('#hrs').scrollLeft=l}};
-$('#friends').onclick=e=>{const{view,unf}=e.target.dataset;if(view)sheet(`${friends[view].name}'s plan`,planList(new Set(friends[view].picks)),{Close:()=>{}});
-  if(unf){old=picks;oldF=[...friends];friends.splice(unf,1);saveCrew();draw();say('Friend removed',1)}};
-$('#pform').onsubmit=e=>{e.preventDefault();const j=$('#paste').value.match(/#join=([A-Z0-9]{8})/);if(j&&app.join){$('#paste').value='';return app.join(j[1])}receive($('#paste').value)?$('#paste').value='':say('That is not a plan link')};
-$('#install').hidden=matchMedia('(display-mode: standalone)').matches||!!navigator.standalone;
-let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#inst').hidden=false});$('#inst').onclick=()=>ask?.prompt();
-$('#undo').onclick=()=>{picks=old;if(oldF){friends=oldF;oldF=null;saveCrew()}change();$('#toast').hidden=true};
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText('My DG XXL sets\n'+mine().map(s=>`${range(s)}pm ${s.name} (${STAGES[s.g]})`).join('\n'));say('Copied')}catch{say('Copy was blocked on this phone')}};
-$('#t-times').onclick=()=>show('times');$('#t-mine').onclick=()=>show('mine');$('#t-crew').onclick=()=>show('crew');
-{const m=(Date.now()-MIDNIGHT)/6e4;if(m>=OPEN&&m<1380)hour=Math.floor(m/30)*30}
-show('times');draw();addEventListener('hashchange',fromUrl);fromUrl();if(tick())$('#now').scrollIntoView({block:'center'});setInterval(tick,30000);
-document.addEventListener('visibilitychange',()=>document.hidden||tick());
-}
-</script>
-<!--pwa--><script type="module" src="sync.js"></script><script>if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller,t=Date.now();navigator.serviceWorker.register('sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>had&&Date.now()-t<1e4&&!document.querySelector('dialog[open]')&&location.reload())}</script><!--/pwa-->
+<nav><div>
+<button id="t-plan"><svg viewBox="0 0 24 24"><path d="M5 5v14M5 7h9M5 12h14M5 17h7"/></svg><span>My plan</span><em hidden></em></button>
+<button id="t-times"><svg viewBox="0 0 24 24"><path d="M4 5h4v7H4zM10 5h4v14h-4zM16 5h4v4h-4zM4 15h4v4H4zM16 12h4v7h-4z"/></svg><span>Line-up</span></button>
+<button id="t-crew"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.800 3.500 5.500"/></svg><span>Crew</span></button>
+<button id="t-you"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.7-4.500 3.500-6.500 7.500-6.500s6.800 2 7.500 6.500"/></svg><span>You</span></button></div></nav>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<dialog id="dlg"><h2></h2><ol></ol><div class="act"></div></dialog>
+<script type="module" src="app.js"></script><script type="module" src="sync.js"></script>
 </body></html>

@@ -28,3 +28,4 @@ export const watch=(p,cb,err)=>onSnapshot(doc(db,p),{includeMetadataChanges:true
 export const watchAll=(p,cb,err)=>onSnapshot(collection(db,p),s=>cb(s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}))),err);
 export const now=()=>serverTimestamp();
 export const millis=t=>t?.toMillis?.()||0;
+export const token=()=>auth.currentUser?.getIdToken();

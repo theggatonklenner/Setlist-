@@ -1,5 +1,6 @@
 // Live crews and accounts. Source for ../sync.js, built with: npm run build
 import config from './firebase-config.js';
+import {startPush,ping,pushOn} from './push.js';
 import * as be from './backend.js';
 import qrcode from 'qrcode-generator';
 const app=window.app,$=q=>document.querySelector(q),{esc,say,STAGES}=app;
@@ -31,7 +32,7 @@ const memberDoc=()=>({name:app.name||'Friend',picks:app.mask,pid:app.pid});
 const saveUser=()=>{ls('dgxxl-synced',String(app.mask));return be.set('users/'+user.uid,userDoc())};
 function push(){if(!user)return;saveUser().catch(()=>{});
   codes.forEach(c=>be.update(`crews/${c}/members/${user.uid}`,{name:app.name||'Friend',picks:app.mask}).catch(()=>{}))}
-app.onchange=()=>{clearTimeout(timer);timer=setTimeout(push,700)};
+app.onchange=()=>{clearTimeout(timer);timer=setTimeout(push,700);app.pushSync?.()};
 addEventListener('pagehide',()=>{if(timer){clearTimeout(timer);push()}});
 
 function setCodes(l){codes=[...new Set(l)];
@@ -46,10 +47,10 @@ function render(){
   members=app.setLive([...seen.values()].sort((a,b)=>a.id<b.id?-1:1));
   const where=m=>{const mins=Math.round((Date.now()-m.t)/6e4);return m.t&&PLACES[m.at]&&mins<60?`At ${PLACES[m.at]}, ${mins<1?'just now':mins+' min ago'}`:`${m.picks.length} set${m.picks.length===1?'':'s'}`};
   $('#crews').innerHTML=codes.map(c=>{const k=crews[c],own=k.owner===user?.uid;return `<div class="crewbox"><h3>${esc(k.name||'Loading')}</h3>
-<p style="color:var(--soft)">Code ${pretty(c)}${k.meet?'<br>Meet at: '+esc(k.meet):''}</p>
+<p>Code ${pretty(c)}</p>${k.meet?`<p class="meet">Meet at: ${esc(k.meet)}</p>`:''}
 ${k.members.filter(m=>m.id!==user?.uid).map(m=>members.find(x=>x.id===m.id)).filter(Boolean).map(m=>`<div class="mem">${app.av(m)}<button data-mem="${esc(m.id)}" data-c="${c}">${esc(m.name)} <small>${where(m)}</small></button></div>`).join('')||'<p>Only you so far. Invite your friends.</p>'}
-<div class="act"><button class="go" data-do="invite" data-c="${c}">Invite</button><button data-do="meet" data-c="${c}">Meeting spot</button><button data-do="leave" data-c="${c}">${own&&k.members.length<2?'Delete':'Leave'}</button></div></div>`}).join('');
-  here()}
+<div class="act"><button class="go" data-do="invite" data-c="${c}">Invite</button><button data-do="meet" data-c="${c}">Meeting spot</button><button data-do="leave" data-c="${c}">${own&&k.members.length<2?'Delete':'Leave'}</button>${pushOn()&&k.members.length>1?`<button data-do="lost" data-c="${c}">Find me</button>`:''}</div></div>`}).join('');
+  $('#nocrew').hidden=!!codes.length;here()}
 function here(){const m=(Date.now()-Date.UTC(2027,0,15,13))/6e4;$('#here').hidden=!(codes.length&&m>780&&m<1410);
   const mine=codes.flatMap(c=>crews[c].members).find(x=>x.id===user?.uid);
   $('#here .act').innerHTML=PLACES.map((p,i)=>`<button data-at="${i}"${mine?.at===i?' class="go"':''}>${p}</button>`).join('')}
@@ -71,7 +72,7 @@ $('#joincrew').onclick=joinForm;
 async function join(c,inForm){try{online();
     if(codes.includes(c)){app.dlg().close();return say('You are already in that crew')}
     await guest();const k=await be.get('crews/'+c);if(!k)throw fail('No crew has that code. Check it with your friend.');
-    form(`Join ${k.name}`,nameField()+`<p>People in this crew will see your name and the sets you pick.</p>${navigator.standalone===false?`<p>Using the app from your home screen? Open it there and enter ${pretty(c)}.</p>`:''}`,'Join crew',async v=>{useName(v);await enter(c);say('You are in '+k.name)});
+    form(`Join ${k.name}`,nameField()+`<p>People in this crew will see your name and the sets you pick.</p>${navigator.standalone===false?`<p>Using the app from your home screen? Open it there and enter ${pretty(c)}.</p>`:''}`,'Join crew',async v=>{useName(v);await enter(c);ping([c],'join');say('You are in '+k.name)});
   }catch(e){if(inForm)throw e;say(why(e))}}
 app.join=c=>join(c);
 
@@ -80,12 +81,13 @@ $('#crews').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=
     if(k.owner===user.uid)acts['Remove from crew']=()=>{be.del(`crews/${c}/members/${m.id}`).then(()=>say('Removed'),e=>say(why(e)))};
     return app.sheet(m.name+"'s plan",app.planList(m.mask),acts)}
   if(b.dataset.do==='invite')invite(c);
-  if(b.dataset.do==='meet')form('Meeting spot',field('m','Where should everyone meet?',`maxlength="80" value="${esc(k.meet||'')}"`),'Save',v=>be.update('crews/'+c,{meet:v.m.slice(0,80)}));
+  if(b.dataset.do==='meet')form('Meeting spot',field('m','Where should everyone meet?',`maxlength="80" value="${esc(k.meet||'')}"`),'Save',async v=>{await be.update('crews/'+c,{meet:v.m.slice(0,80)});if(v.m)ping([c],'meet')});
+  if(b.dataset.do==='lost')app.sheet('Ask your crew to find you','<li>Everyone in the crew with alerts on gets a notification asking them to message or call you.</li>',{'Send alert':()=>{ping([c],'lost').then(n=>say(n?'Your crew has been alerted':'Could not reach anyone. Call or message them.'))},Cancel:()=>{}});
   if(b.dataset.do==='leave'){const last=k.owner===user.uid&&k.members.length<2;
     form((last?'Delete ':'Leave ')+k.name,`<p>${last?'This removes the crew and its code for good.':'They will stop seeing your sets. You can rejoin with the code.'}</p>`,last?'Delete crew':'Leave crew',async()=>{
       setCodes(codes.filter(x=>x!==c));await be.del(`crews/${c}/members/${user.uid}`);if(last)await be.del('crews/'+c);await saveUser()})}};
 $('#here .act').onclick=e=>{const i=e.target.dataset.at;if(i===undefined)return;
-  codes.forEach(c=>be.update(`crews/${c}/members/${user.uid}`,{at:+i,atTime:be.now()}).catch(()=>{}));say(navigator.onLine?'Your crew can see you are at '+PLACES[i]:'Will send when you have reception')};
+  codes.forEach(c=>be.update(`crews/${c}/members/${user.uid}`,{at:+i,atTime:be.now()}).catch(()=>{}));ping(codes,'here',+i);say(navigator.onLine?'Your crew can see you are at '+PLACES[i]:'Will send when you have reception')};
 
 // Account
 const creds=field('e','Email','type="email" autocomplete="email"')+'<br><br>';
@@ -119,7 +121,7 @@ function begin(){end();let first=true;stopUser=be.watch('users/'+user.uid,(d,met
   if(d.dev!==dev&&!unsent&&d.picks!==app.mask){app.setMask(d.picks);ls('dgxxl-synced',String(d.picks))}
   if(d.dev!==dev||!codes.length)if(d.crews.join()!==codes.join())setCodes(d.crews)},()=>{})}
 
-if(config){be.start(config);$('#live-crew').hidden=$('#account').hidden=false;account();render();
-  be.onUser(async u=>{if(authBusy||user)return;user=u;account();if(u)begin();
+if(config){be.start(config);startPush({guest});app.redraw=render;$('#live-crew').hidden=$('#account').hidden=false;account();render();
+  be.onUser(async u=>{if(authBusy||user)return;user=u;account();if(u){begin();app.pushSync?.()}
     if(app.pendingJoin){const c=app.pendingJoin;app.pendingJoin=null;setTimeout(()=>join(c),u?600:0)}})}
 else{app.join=()=>say('Live crews are not switched on yet');if(app.pendingJoin)app.join()}
