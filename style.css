@@ -34,7 +34,7 @@ time,.set span,#hrs,.hr{font-variant-numeric:tabular-nums}
 .chips button{flex:1;min-height:48px;padding:0 8px;font-weight:500}
 input:not([type=checkbox]){width:100%;font:inherit;color:var(--ink);background:var(--card);border:var(--rule);border-radius:4px;min-height:52px;padding:0 14px}input::placeholder{color:#80756b}
 .row{display:flex;gap:8px;margin-top:12px}.row input{flex:1}
-.card{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}.card p{color:var(--mute);margin:4px 0 12px}
+.card{padding-top:4px}.card p{color:var(--mute);margin:4px 0 12px}
 /* Line-up */
 #stages{position:sticky;top:0;z-index:7;background:var(--paper);padding-top:var(--t);border-bottom:var(--rule)}#stages .w,#grid{padding-inline:12px}
 .cols{display:grid;grid-template-columns:30px repeat(3,minmax(0,1fr));gap:4px}
