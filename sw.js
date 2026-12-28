@@ -1,5 +1,5 @@
 // Change the version on every release: the whole app is cached together, so it opens with no reception.
-const C='dgxxl-v3',FONTS='dgxxl-fonts';
+const C='dgxxl-v4',FONTS='dgxxl-fonts';
 const FILES=['./','sync.js','firebase-config.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('dgxxl-')&&x!==C&&x!==FONTS).map(x=>caches.delete(x)))).then(()=>clients.claim())));
