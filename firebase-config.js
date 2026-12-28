@@ -6,5 +6,5 @@ export default {
   projectId: "setlist-dg-xxl",
   appId: "1:1013019356646:web:ca8fc4e42fd07a5806ba27"
 };
-// Address of the alert sender (worker/). Empty means phone alerts are switched off.
-export const PUSH='';
+// Address of the alert sender (worker/). Empty switches phone alerts off.
+export const PUSH='https://setlist-alerts.thinktv10.workers.dev';
